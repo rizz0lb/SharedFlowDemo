@@ -30,6 +30,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,6 +40,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             SharedFlowTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                    ScreenSetup(modifier = Modifier.padding(innerPadding))
                 }
             }
         }
@@ -56,6 +59,7 @@ class DemoViewModel : ViewModel() {
         viewModelScope.launch {
             for (i in 1..1000) {
                 delay(2000)
+                println("Emitting $i")
                 _sharedFlow.emit(i)
             }
         }
@@ -83,8 +87,11 @@ fun MainScreen(modifier: Modifier = Modifier, sharedFlow: SharedFlow<Int>) {
     }
 
     LaunchedEffect(key1 = Unit) {
-        sharedFlow.collect {
-            messages.add(it)
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            sharedFlow.collect {
+                println("Collecting $it")
+                messages.add(it)
+            }
         }
     }
 }
